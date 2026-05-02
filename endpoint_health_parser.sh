@@ -345,14 +345,17 @@ LOCAL_IP=$(ipconfig getifaddr "$ACTIVE_INTERFACE" 2>/dev/null || echo "Unavailab
 info "Active Interface: $ACTIVE_INTERFACE"
 info "Local IP:         $LOCAL_IP"
 
-if ping -c 1 -W 3 8.8.8.8 &>/dev/null; then
+# Note: On macOS, ping -W is in milliseconds (unlike Linux where it is seconds)
+# -W 3000 = 3 second timeout, which is correct for a network reachability check
+if ping -c 1 -W 3000 8.8.8.8 &>/dev/null; then
     pass "External network connectivity confirmed (8.8.8.8 reachable)"
 else
     critical "No external network connectivity — MDM check-in and updates will fail"
 fi
 
-# DNS resolution check
-if host -W 3 apple.com &>/dev/null; then
+# Note: 'host -W' is Linux-only and not valid on macOS
+# Using dig with explicit timeout — available natively on all macOS versions
+if dig +time=5 +tries=1 apple.com &>/dev/null; then
     pass "DNS resolution working correctly"
 else
     warn "DNS resolution failed — check DNS configuration"
